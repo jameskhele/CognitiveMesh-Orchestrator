@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  api:
+    build: 
+      context: .
+      dockerfile: ./docker/Dockerfile.api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./src:/app/src
+    depends_on:
+      - db
+      - cache
+    networks:
+      - cognitive-net
+
+  worker:
+    build:
+      context: .
+      dockerfile: ./docker/Dockerfile.api
+    command: celery -A src.workers.tasks worker --loglevel=info
+    depends_on:
+      - db
+      - cache
+    env_file:
+      - .env
+    networks:
+      - cognitive-net
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_secure_pwd
+      POSTGRES_DB: meshdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - cognitive-net
+
+  cache:
+    image: redis:7.0-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - cognitive-net
+
+networks:
+  cognitive-net:
+    driver: bridge
+
+volumes:
+  pg_data:
